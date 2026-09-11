@@ -1,99 +1,143 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
+  const [isSignup, setIsSignup] = useState(false);
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [aadhar, setAadhar] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
 
-    const result = await login(email, password);
+    const endpoint = isSignup 
+      ? 'http://localhost:5000/api/auth/register' 
+      : 'http://localhost:5000/api/auth/login';
 
-    if (result.success) {
-      // Redirect to homepage after successful authentication
-      navigate('/');
-    } else {
-      setError(result.message);
-      setLoading(false);
+    const payload = isSignup 
+      ? { name, email, phone, aadhar, password } 
+      : { email, password };
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || (isSignup ? 'Registration failed' : 'Login failed'));
+      }
+
+      if (isSignup) {
+        alert('Registration successful! Please log in.');
+        setIsSignup(false);
+        return;
+      }
+
+      login(data.user);
+      if (data.user.email === 'admin@vishWagnani.com') {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
+    } catch (err) {
+      setError(err.message);
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
-        <div>
-          <div className="mx-auto w-12 h-12 bg-amber-500 rounded-xl flex items-center justify-center text-white font-black text-xl shadow-md">
-            VG
+    <div className="flex justify-center items-center min-h-[80vh] py-8 px-4">
+      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-lg shadow-md border w-full max-w-md">
+        <h2 className="text-2xl font-bold mb-6 text-gray-800 text-center">
+          {isSignup ? 'Create Account' : 'Member / Admin Login'}
+        </h2>
+        {error && <div className="mb-4 p-3 bg-red-100 text-red-700 rounded text-sm">{error}</div>}
+        
+        {isSignup && (
+          <div className="mb-4">
+            <label className="block text-gray-600 mb-2 text-sm font-medium">Full Name</label>
+            <input 
+              type="text" 
+              value={name} 
+              onChange={(e) => setName(e.target.value)} 
+              className="w-full p-2 border rounded focus:outline-none focus:border-orange-500" 
+              required 
+            />
           </div>
-          <h2 className="mt-4 text-center text-3xl font-extrabold text-gray-900">
-            Society Portal Login
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Authorized management access for Vishwa Gnani Trust members.
-          </p>
+        )}
+
+        <div className="mb-4">
+          <label className="block text-gray-600 mb-2 text-sm font-medium">Email Address</label>
+          <input 
+            type="email" 
+            value={email} 
+            onChange={(e) => setEmail(e.target.value)} 
+            className="w-full p-2 border rounded focus:outline-none focus:border-orange-500" 
+            required 
+          />
         </div>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg font-medium text-center">
-              {error}
-            </div>
-          )}
-
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1">
-                Email Address
-              </label>
-              <input
-                type="email"
-                required
-                placeholder="admin@vishwagnani.org"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+        {isSignup && (
+          <>
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-2 text-sm font-medium">Phone Number</label>
+              <input 
+                type="tel" 
+                value={phone} 
+                onChange={(e) => setPhone(e.target.value)} 
+                className="w-full p-2 border rounded focus:outline-none focus:border-orange-500" 
+                required 
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1">
-                Password
-              </label>
-              <input
-                type="password"
-                required
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-2 text-sm font-medium">Aadhar ID</label>
+              <input 
+                type="text" 
+                value={aadhar} 
+                onChange={(e) => setAadhar(e.target.value)} 
+                className="w-full p-2 border rounded focus:outline-none focus:border-orange-500" 
+                placeholder="Enter ID number"
+                required 
               />
             </div>
-          </div>
+          </>
+        )}
+        
+        <div className="mb-6">
+          <label className="block text-gray-600 mb-2 text-sm font-medium">Password</label>
+          <input 
+            type="password" 
+            value={password} 
+            onChange={(e) => setPassword(e.target.value)} 
+            className="w-full p-2 border rounded focus:outline-none focus:border-orange-500" 
+            required 
+          />
+        </div>
+        
+        <button type="submit" className="w-full bg-orange-500 text-white py-2 rounded hover:bg-orange-600 transition font-semibold">
+          {isSignup ? 'Sign Up' : 'Login'}
+        </button>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 px-4 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
+        <div className="mt-4 text-center">
+          <button 
+            type="button" 
+            onClick={() => setIsSignup(!isSignup)} 
+            className="text-sm text-orange-600 hover:underline font-medium"
           >
-            {loading ? 'Authenticating...' : 'Sign In'}
+            {isSignup ? 'Already have an account? Login' : "Don't have an account? Sign Up"}
           </button>
-        </form>
-
-        <div className="text-center pt-4 border-t border-gray-100">
-          <Link to="/" className="text-sm font-semibold text-amber-600 hover:underline">
-            ← Return to Main Website
-          </Link>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

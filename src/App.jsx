@@ -6,9 +6,11 @@ import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
 import ProgramDetail from './pages/ProgramDetail';
 import AboutPage from './pages/AboutPage';
-import MembersPage from './pages/MembersPage'; // Added Members Page Import
+import MembersPage from './pages/MembersPage';
+import EventsPage from './pages/EventsPage'; // 1. Added EventsPage Import
 import LoginPage from './pages/LoginPage';
 import ContactPage from './pages/ContactPage';
+import AdminDashboard from './pages/AdminDashboard';
 
 export default function App() {
   const { pathname } = useLocation();
@@ -25,10 +27,12 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
-            <Route path="/members" element={<MembersPage />} /> {/* Added Members Route */}
+            <Route path="/members" element={<MembersPage />} />
+            <Route path="/events" element={<EventsPage />} /> {/* 2. Added Events Route */}
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/program/:id" element={<ProgramDetail />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/admin" element={<AdminDashboard />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
         </main>

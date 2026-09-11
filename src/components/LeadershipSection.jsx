@@ -1,58 +1,70 @@
-// Image Imports
-import React from 'react';
-
-// Assets
-import presidentImg from '../assets/president.jpeg';
-import vpVijayImg from '../assets/vp.jpeg';
-import vpNagarajuImg from '../assets/vpnagaraju.jpeg';
-import secretaryImg from '../assets/secretaryrajendra.jpeg';
-import treasurerImg from '../assets/treasurernarayanappa.jpeg';
-import director1Img from '../assets/director1chikkana.jpeg';
-import director2Img from '../assets/director2hucchappa.jpeg';
-import director3Img from '../assets/director3sathish.jpeg';
-import director4Img from '../assets/director4narasimhamurthy.jpeg';
-import director5Img from '../assets/director5venkateshhm.jpeg';
-
-const leadershipData = {
-  president: {
-    name: 'Narayanappa P',
-    role: 'President',
-    image: presidentImg
-  },
-  vicePresidents: [
-    {
-      name: 'Vijay Kumar',
-      role: 'Vice-President',
-      image: vpVijayImg
-    },
-    {
-      name: 'Nagaraju B',
-      role: 'Vice-President',
-      image: vpNagarajuImg
-    }
-  ],
-  executives: [
-    {
-      name: 'Rajendra K H',
-      role: 'Secretary',
-      image: secretaryImg
-    },
-    {
-      name: 'Narayanappa',
-      role: 'Treasurer',
-      image: treasurerImg
-    }
-  ],
-  directors: [
-    { name: 'Chikkanna', role: 'Director', image: director1Img },
-    { name: 'Hucchappa', role: 'Director', image: director2Img },
-    { name: 'Sathish', role: 'Director', image: director3Img },
-    { name: 'Narasimha Murthy K', role: 'Director', image: director4Img },
-    { name: 'Venkatesh H M', role: 'Director', image: director5Img }
-  ]
-};
+import React, { useState, useEffect } from 'react';
 
 export default function LeadershipSection() {
+  const [members, setMembers] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchLeadership = async () => {
+      try {
+        const response = await fetch('http://localhost:5000/api/admin/members');
+        if (!response.ok) throw new Error('Failed to fetch leadership data');
+        const data = await response.json();
+        setMembers(data);
+      } catch (error) {
+        console.error('Error fetching leadership data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLeadership();
+  }, []);
+
+  const getImageUrl = (imagePath) => {
+    if (!imagePath) return '';
+    if (imagePath.startsWith('http')) return imagePath;
+
+    // Convert Windows backslashes (\) to standard forward slashes (/)
+    let cleanPath = imagePath.replace(/\\/g, '/');
+
+    // Strip leading 'server/' if Multer stored paths relative to the root
+    if (cleanPath.startsWith('server/')) {
+      cleanPath = cleanPath.replace('server/', '');
+    }
+
+    // Ensure clean leading slash
+    if (!cleanPath.startsWith('/')) {
+      cleanPath = `/${cleanPath}`;
+    }
+
+    return `http://localhost:5000${cleanPath}`;
+  };
+
+  // Define strict role display order priority matching the admin dropdown options
+  const rolePriority = {
+    'president': 1,
+    'vice president': 2,
+    'secretary': 3,
+    'treasurer': 4,
+    'director': 5,
+    'member': 6,
+    'other': 7
+  };
+
+  const getRoleWeight = (role) => {
+    if (!role) return 8;
+    const normalized = role.toLowerCase().trim();
+    return rolePriority[normalized] || 8;
+  };
+
+  // Sort members automatically based on hierarchy priority
+  const sortedMembers = [...members].sort((a, b) => getRoleWeight(a.role) - getRoleWeight(b.role));
+
+  if (loading) {
+    return <div className="text-center py-12 text-slate-500">Loading leadership data...</div>;
+  }
+
   return (
     <section className="pt-6 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
       
@@ -67,116 +79,35 @@ export default function LeadershipSection() {
         </p>
       </div>
 
-      {/* 1. President Card */}
-      <div className="flex justify-center">
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 text-center max-w-xs w-full group">
-          <div className="w-44 h-52 mx-auto mb-4 overflow-hidden rounded-xl bg-slate-100 border border-slate-100">
-            <img
-              src={leadershipData.president.image}
-              alt={leadershipData.president.name}
-              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-            />
-          </div>
-          <span className="inline-block mb-2 bg-amber-500 text-white text-[10px] font-extrabold uppercase tracking-widest px-3.5 py-1 rounded-full shadow-sm">
-            {leadershipData.president.role}
-          </span>
-          <h2 className="text-xl font-extrabold text-slate-900">
-            {leadershipData.president.name}
-          </h2>
-        </div>
-      </div>
-
-      {/* 2. Vice Presidents Grid */}
-      <div className="space-y-6">
-        <div className="text-center">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
-            Vice Presidents
-          </h3>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl mx-auto">
-          {leadershipData.vicePresidents.map((vp, idx) => (
+      {/* Dynamic Member Grid Sorted by Priority */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+        {sortedMembers.map((member, idx) => {
+          const rawImagePath = member.image || member.photo || '';
+          return (
             <div 
-              key={idx} 
-              className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 text-center group"
+              key={member._id || idx} 
+              className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 text-center group flex flex-col items-center"
             >
-              <div className="w-36 h-44 mx-auto mb-4 overflow-hidden rounded-xl bg-slate-100 border border-slate-100">
+              <div className="w-40 h-48 mx-auto mb-4 overflow-hidden rounded-xl bg-slate-100 border border-slate-100">
                 <img
-                  src={vp.image}
-                  alt={vp.name}
+                  src={getImageUrl(rawImagePath)}
+                  alt={member.name || 'Team Member'}
                   className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = 'https://via.placeholder.com/160x192?text=No+Image';
+                  }}
                 />
               </div>
-              <h4 className="text-lg font-bold text-slate-900">
-                {vp.name}
-              </h4>
-              <p className="text-xs font-semibold text-amber-600 uppercase tracking-wider mt-1">
-                {vp.role}
-              </p>
+              <span className="inline-block mb-2 bg-amber-500 text-white text-[10px] font-extrabold uppercase tracking-widest px-3.5 py-1 rounded-full shadow-sm">
+                {member.role}
+              </span>
+              <h2 className="text-lg font-extrabold text-slate-900">
+                {member.name}
+              </h2>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 3. Executive Officers Grid */}
-      <div className="space-y-6">
-        <div className="text-center">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
-            Executive Officers
-          </h3>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl mx-auto">
-          {leadershipData.executives.map((exec, idx) => (
-            <div 
-              key={idx} 
-              className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 text-center group"
-            >
-              <div className="w-36 h-44 mx-auto mb-4 overflow-hidden rounded-xl bg-slate-100 border border-slate-100">
-                <img
-                  src={exec.image}
-                  alt={exec.name}
-                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <h4 className="text-lg font-bold text-slate-900">
-                {exec.name}
-              </h4>
-              <p className="text-xs font-semibold text-amber-600 uppercase tracking-wider mt-1">
-                {exec.role}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 4. Board of Directors Grid */}
-      <div className="space-y-6 pt-8 border-t border-slate-200">
-        <div className="text-center">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">
-            Board of Directors
-          </h3>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
-          {leadershipData.directors.map((dir, idx) => (
-            <div 
-              key={idx} 
-              className="bg-white border border-slate-200/80 rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-300 transform hover:-translate-y-1 text-center group"
-            >
-              <div className="w-28 h-32 mx-auto mb-3 overflow-hidden rounded-lg bg-slate-100 border border-slate-100">
-                <img
-                  src={dir.image}
-                  alt={dir.name}
-                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <h4 className="text-sm font-bold text-slate-900 line-clamp-1">
-                {dir.name}
-              </h4>
-              <p className="text-[11px] text-amber-600 uppercase font-semibold mt-0.5">
-                {dir.role}
-              </p>
-            </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
     </section>
